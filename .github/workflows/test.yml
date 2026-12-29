@@ -1,0 +1,38 @@
+name: test
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  joomla:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        joomla: ['5', '6']
+    steps:
+      - uses: actions/checkout@v5
+      - name: the package
+        run: |
+          cd mod_launchreadiness && zip -qr ../mod_launchreadiness.zip . && cd ..
+          docker run --rm -v "$PWD:/w" php:8.1-cli sh -c 'find /w/mod_launchreadiness -name "*.php" | xargs -n1 php -l'
+      - name: a fresh Joomla
+        run: |
+          docker network create n
+          docker run -d --name db --network n -e MARIADB_ROOT_PASSWORD=r -e MARIADB_DATABASE=joomla mariadb:11
+          sleep 12
+          docker run -d --name jo --network n -p 8080:80 -e JOOMLA_DB_HOST=db -e JOOMLA_DB_USER=root -e JOOMLA_DB_PASSWORD=r -e JOOMLA_DB_NAME=joomla -e JOOMLA_SITE_NAME="Corner Bakery" -e JOOMLA_ADMIN_USER="Site Owner" -e JOOMLA_ADMIN_USERNAME=owner -e JOOMLA_ADMIN_PASSWORD=only-for-this-test-1 -e JOOMLA_ADMIN_EMAIL=owner@example.org joomla:${{ matrix.joomla }}-apache
+          for i in $(seq 40); do docker exec jo test -f configuration.php && curl -sf http://localhost:8080/ > /dev/null && break; sleep 3; done
+          docker cp mod_launchreadiness.zip jo:/tmp/x.zip; docker cp tests/data.php jo:/tmp/data.php
+          docker exec jo php cli/joomla.php --version
+          docker exec jo php cli/joomla.php extension:install --path=/tmp/x.zip
+          docker exec jo chown -R www-data administrator/modules/mod_launchreadiness
+          docker exec jo php /tmp/data.php
+      - run: |
+          pip install -q playwright && playwright install --with-deps chromium > /dev/null
+          python3 tests/look.py http://localhost:8080 owner only-for-this-test-1
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: 'shots-${{ matrix.joomla }}', path: shots }
+      - if: matrix.joomla == '6'
+        uses: actions/upload-artifact@v5
+        with: { name: package, path: mod_launchreadiness.zip }

@@ -10,7 +10,7 @@ with sync_playwright() as pw:
         for b in p.locator(".shepherd-cancel-icon:visible, .btn-close:visible").all(): b.click(timeout=2000)
         return re.sub(r"\s+", " ", p.locator(".mod-launchreadiness").inner_text())
     def line(t, what):  # one line of the list
-        return p.locator(".mod-launchreadiness > ul > li", has=p.locator(f"strong:text-is('{what}')")).inner_text().replace("\n", " ")
+        return p.locator(".mod-launchreadiness > ul > li", has=p.get_by_text(what, exact=True)).inner_text().replace("\n", " ")
     try:
         p.goto(at + "/administrator/"); p.fill("#mod-login-username", user); p.fill("#mod-login-password", word); p.press("#mod-login-password", "Enter"); p.wait_for_timeout(5000)
         t = read(); print(t); p.screenshot(path="shots/01-dashboard.png")

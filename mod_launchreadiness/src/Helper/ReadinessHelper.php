@@ -84,7 +84,7 @@ class ReadinessHelper implements DatabaseAwareInterface
         $this->say('ADDRESS', $address !== '' && strcasecmp($address, Uri::getInstance()->getHost()) !== 0, 'mend');
 
         $this->say('NAME', \in_array(strtolower(trim((string) $app->get('sitename'))), ['', 'joomla', 'joomla!', 'my site', 'test'], true), 'mend', $one('#page-site'));
-        $this->say('DESCRIPTION', trim((string) $app->get('MetaDesc')) === '', 'look', $one('#page-site'));
+        $this->say('ABOUT', trim((string) $app->get('MetaDesc')) === '', 'look', $one('#page-site'));
         $this->say('HTTPS', (int) $app->get('force_ssl') !== 2, 'look', $one('#page-server'));
         $this->say('ADDRESSES', !$app->get('sef'), 'look', $one('#page-site'));
     }

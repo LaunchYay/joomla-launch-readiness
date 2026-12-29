@@ -1,0 +1,27 @@
+name: JED Checker
+on: [workflow_dispatch, push]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: a fresh Joomla with the checker of the Joomla Extensions Directory
+        run: |
+          cd mod_launchreadiness && zip -qr ../mod_launchreadiness.zip . && cd ..
+          curl -sL -o jc.zip https://github.com/joomla-extensions/jedchecker/releases/download/3.4.0/jedchecker-3.4.0.zip
+          docker network create n
+          docker run -d --name db --network n -e MARIADB_ROOT_PASSWORD=r -e MARIADB_DATABASE=joomla mariadb:11
+          sleep 12
+          docker run -d --name jo --network n -p 8080:80 -e JOOMLA_DB_HOST=db -e JOOMLA_DB_USER=root -e JOOMLA_DB_PASSWORD=r -e JOOMLA_DB_NAME=joomla -e JOOMLA_SITE_NAME="Corner Bakery" -e JOOMLA_ADMIN_USER="Site Owner" -e JOOMLA_ADMIN_USERNAME=owner -e JOOMLA_ADMIN_PASSWORD=only-for-this-test-1 -e JOOMLA_ADMIN_EMAIL=owner@example.org joomla:5-apache
+          for i in $(seq 40); do docker exec jo test -f configuration.php && curl -sf http://localhost:8080/ > /dev/null && break; sleep 3; done
+          docker cp jc.zip jo:/tmp/jc.zip
+          docker exec jo php cli/joomla.php extension:install --path=/tmp/jc.zip
+          docker exec jo chown -R www-data .
+      - run: |
+          pip install -q playwright && playwright install --with-deps chromium > /dev/null
+          python3 tests/jed.py http://localhost:8080 owner only-for-this-test-1 mod_launchreadiness.zip
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: jed, path: shots }

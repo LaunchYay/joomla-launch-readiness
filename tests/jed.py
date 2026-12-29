@@ -11,9 +11,9 @@ with sync_playwright() as pw:
         links = p.evaluate("[...document.querySelectorAll('a')].map(a => a.href).filter(h => h.includes('jedchecker'))"); print(links)
         p.goto(links[0] if links else at + "/administrator/index.php?option=com_jedchecker&view=uploads"); p.wait_for_timeout(4000); print(p.url)
         p.set_input_files("input[type=file]", package); p.wait_for_timeout(1500); p.screenshot(path="shots/1.png", full_page=True)
-        b = p.locator("button:visible, a.btn:visible", has_text="Upload"); print([x.inner_text() for x in p.locator("button:visible, a.btn:visible").all()][:20])
+        b = p.locator("button:visible, a.btn:visible", has_text="Submit"); print([x.inner_text() for x in p.locator("button:visible, a.btn:visible").all()][:20])
         if b.count(): b.first.click()
         p.wait_for_timeout(20000); p.screenshot(path="shots/2.png", full_page=True)
-        t = p.inner_text("main, #content, body"); print(t[:6000])
+        t = p.inner_text("main, #content, body"); print(t[t.find("JED Checker"):][-5000:])
     except Exception as x:
         p.screenshot(path="shots/9.png", full_page=True); print(repr(x)[:900]); sys.exit(1)
